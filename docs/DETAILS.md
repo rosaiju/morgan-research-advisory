@@ -1,6 +1,6 @@
 # Project details: choosing an open-weight LLM for the Morgan lab server
 
-Last updated 2026-11-04. Author: Rohan Sainju (rosai2@morgan.edu).
+Last updated 2026-11-12. Author: Rohan Sainju (rosai2@morgan.edu).
 
 This file holds the full record behind the short [README](../README.md): every table, the step-by-step model
 selection, hardware and software details, run times, the full list of changes from the plan, reproduction steps and
@@ -8,8 +8,16 @@ the earlier reports. Section numbers are the same as in earlier versions of the 
 match. Results here are unchanged; the README shows the most important ones.
 
 Every number comes from a file in this repository, from the run logs and results files (`local/runs/`, which git
-does not track), or from the Stage 2B, model-panel, Stage 2C and Stage 2D results archives (`REPORT.md` and its notes, kept
-outside git). Anything not yet confirmed is listed under [Open questions](#open-questions).
+does not track), or from the Stage 2B, model-panel, Stage 2C, Stage 2D, Stage 2E and Stage 2F results archives
+(`REPORT.md` and its notes, kept outside git). Anything not yet confirmed is listed under
+[Open questions](#open-questions).
+
+Newest results archives (on the lab server, outside git):
+
+| Stage | Archive | SHA-256 |
+|---|---|---|
+| Stage 2E | `/data/stage2e-results.tar.gz` | `4cbb61f8d5000349bd08aa0ea4d7e2cd6c3f5cc81f60a6750ac586620bc5e723` |
+| Stage 2F | `/data/stage2f-results.tar.gz` | `ea605722c168919f96031a6f02e88fa7410a4d4b057c08a63eaa2792cbbe82cf` |
 
 **No benchmark questions, answer keys or model answers appear in this file or anywhere in git.** Answer keys,
 benchmark data and rendered prompts are git-ignored (see `.gitignore`).
@@ -28,6 +36,8 @@ Fine-tuning is listed as out of scope in `01-study-scope.md`.
 - [7C. Model panel and closed-model comparison (250 questions)](#7c-model-panel-and-closed-model-comparison-250-questions)
 - [7D. Stage 2C: Ornith on the Stage 2 items, and licenses](#7d-stage-2c-ornith-on-the-stage-2-items-and-licenses)
 - [7E. Stage 2D: local Wikipedia search (250 questions)](#7e-stage-2d-local-wikipedia-search-250-questions)
+- [7F. Stage 2E: improved local Wikipedia search (250 questions)](#7f-stage-2e-improved-local-wikipedia-search-250-questions)
+- [7G. Stage 2F: search router, code self-testing and speed (250 questions)](#7g-stage-2f-search-router-code-self-testing-and-speed-250-questions)
 - [8. Changes from the original plan (full list)](#8-changes-from-the-original-plan)
 - [9. How to reproduce](#9-how-to-reproduce)
 - [10. What's next (full)](#10-whats-next)
@@ -49,7 +59,8 @@ Times from the logs are in UTC.
 | Closed-model comparison | 2026-11-01 | Claude Opus 5.5 and Gemini 4 Argon through their APIs on the same 250 questions and prompts | Closed models lead by about 18 to 21 points (excluding CRUXEval), mostly on factual knowledge (section 7C) | Done |
 | Stage 2C: Ornith on Stage 2 items and license check | 2026-11-02 (generation 13:57 to 16:23) | Ornith-1.5-35B-A3B on the 284 Stage 2 items with the frozen Stage 2 settings; license check of the 5 models we might deploy | Ornith 194/266 = 72.9% vs Qwen 218/266 = 82.0% on the 266 items scored so far: significantly worse (-9.0 points, Holm p 0.00116). All 5 licenses allow free student use (section 7D) | Done; 18 student items pending laptop scoring (cannot reverse the result) |
 | Stage 2D: local Wikipedia search | Set-up 2026-11-02; main run started 2026-11-02 23:15; report 2026-11-04 06:57 | Qwen3.8-27B and Ornith-1.5-35B-A3B with an offline Wikipedia search (BM25), same 250 panel questions and settings | Qwen 65.6% -> 72.4% (significant), Ornith 64.0% -> 68.0% (not significant); closes 29% of the gap to the closed models on average (section 7E) | Done |
-| Stage 2E: improved search | | Better search for the same two models | | Running |
+| Stage 2E: improved search | Report 2026-11-06 (22:16 UTC) | Qwen3.8-27B and Ornith-1.5-35B-A3B with an improved offline search (hybrid BM25 + dense, query rewriting, reranker, selective search), same 250 panel questions and settings | Qwen 65.6% -> 72.4% (2D) -> 74.8% (2E), Ornith 64.0% -> 68.0% -> 70.4%. 2E vs 2D is +2.4 points for both, not significant. SimpleQA reaches 77.5% (Qwen) and 72.5% (Ornith); closes 43% of the gap to the closed models on average (section 7F) | Done |
+| Stage 2F: router, self-testing, speed | Runner finished 2026-11-10 (21:20 UTC) | Search router, code self-testing, speed-ups for Qwen (MTP, DFlash) and thinking budget vs accuracy, same 250 panel questions | Best combined setup: Qwen 76.0%, Ornith 73.2% on all 250; closes 54% of the no-search gap on average. Speed-ups about 2x but not used (section 7G) | Done |
 
 ---
 
@@ -185,7 +196,7 @@ Source: `local/runs/stage2-morgan-gpu/RUN_INFO.json`, `local/stage2/STAGE2_DEVIA
 | Part | Value |
 |---|---|
 | GPU and VRAM | NVIDIA RTX 4500 Ada Generation, 24 GB (24,570 MiB); driver 595.99.02 (driver CUDA 13.2) |
-| Other GPUs | 2 x NVIDIA T1000 (8 GB each), not used for the runs. The RTX 4500 Ada is GPU index 1 (`CUDA_VISIBLE_DEVICES=1`) |
+| Other GPUs | 2 x NVIDIA T1000 (8 GB each), not used for the model runs (from Stage 2E they run the small search models). The RTX 4500 Ada is GPU index 1 (`CUDA_VISIBLE_DEVICES=1`) |
 | CPU | 48 physical / 96 logical cores. CPU model not recorded |
 | RAM | 123.2 GB as reported by the harness |
 | Storage | Models and runs on a separate `/data` volume, about 10.6 TB |
@@ -615,7 +626,8 @@ Gap by benchmark for Qwen (points; "yes" = significant after correcting for 24 c
   ahead. Small open models simply store fewer facts.
 - **On science, coding and multi-step reasoning, Qwen is close** (3 to 13 points behind) **and none of these
   differences is significant.** The other significant gap is Claude on Humanity's Last Exam (+37.5).
-- This suggests that giving the open models a way to look facts up could close much of the gap (section 10).
+- This suggested that giving the open models a way to look facts up could close much of the gap. Stages 2D to 2F
+  tested that (sections 7E to 7G).
 
 ### 7C.7 Speed and efficiency
 
@@ -665,7 +677,7 @@ The full API run cost **$16.08** (Claude $6.58, Gemini $9.50), plus **$1.30** fo
 
 ## 7D. Stage 2C: Ornith on the Stage 2 items, and licenses
 
-Copied from the Stage 2C results archive (`REPORT.md`, 2026-11-02). Benchmark names are the internal ids (bbeh_mini = BBEH, ifeval = IFEval, math500 = MATH-500, mmlu_pro = MMLU-Pro). The plain-language conclusion is in the README (section 5.2).
+Copied from the Stage 2C results archive (`REPORT.md`, 2026-11-02). Benchmark names are the internal ids (bbeh_mini = BBEH, ifeval = IFEval, math500 = MATH-500, mmlu_pro = MMLU-Pro). The plain-language conclusion is in the README (section 5.4).
 
 Ornith-1.5-35B-A3B was run on all 284 frozen Stage 2 items on the Morgan RTX 4500 Ada (GPU 1) with the frozen Stage 2 shared settings (same prompts, 16,384 thinking + 2,048 answer tokens, n_ctx 23,552, server forced conclusion, loop early-stop, per-item seeds) and Ornith's own panel settings (official Q4_K_M GGUF, official template, enable_thinking, T 1.0 / top_p 0.95 / top_k 20). Details: DECISIONS.md.
 
@@ -760,7 +772,9 @@ None of the five licenses limits the number of users, requires a commercial agre
 
 ## 7E. Stage 2D: local Wikipedia search (250 questions)
 
-Copied from the Stage 2D results archive (`REPORT.md`, generated 2026-11-04). "Retrieval" = the local Wikipedia search. The plain-language summary is in the README (section 5.1).
+Copied from the Stage 2D results archive (`REPORT.md`, generated 2026-11-04). "Retrieval" = the local Wikipedia search. The plain-language summary is in the README (section 5.3).
+
+**Correction (added 2026-11-12, after Stage 2E and 2F).** The tables below show Qwen3.8-27B at 93.9% on GPQA with the Stage 2D search, above Claude Opus 5.5 (90.8%; gap -3.1, "share closed" 200.0%). That did not hold up: Qwen scored 87.8% on GPQA in Stage 2E and in Stage 2F, the same as with no search (sections 7F and 7G). So the Stage 2D rows do not support "Qwen beats Claude on GPQA". The Stage 2D numbers are left as measured.
 
 Generated 2026-11-04T06:57:32+00:00. Items: the 250-question panel subset (`subset_250.json`): gpqa_diamond 98, livecodebench 30, simpleqa_verified 40, hle_text 40, musr 22, cruxeval_o 20.
 
@@ -794,7 +808,11 @@ Per benchmark:
 | Ornith-1.5-35B-A3B | musr | 22 | 95.5 | 86.4 | -9.1 | [-22.7, +0.0] | 0 / 2 | 1.0000 | no |
 | Ornith-1.5-35B-A3B | cruxeval_o | 20 | 80.0 | 85.0 | +5.0 | [+0.0, +15.0] | 1 / 0 | 1.0000 | no |
 
+Corrected reading: Qwen's GPQA gain (87.8 to 93.9) was not repeated in Stage 2E or 2F (87.8% in both).
+
 ### 7E.2 Gap to Claude Opus 5.5 and Gemini 4 Argon, before and after retrieval
+
+Corrected reading: the Qwen vs Claude GPQA row below (gap after -3.1) does not hold; in Stage 2E and 2F the gap is +3.1 again.
 
 gap = closed − open accuracy (pp; positive = closed model ahead), on the items both models have (Gemini: 249). closed = gap before − gap after; share = closed / gap before (only when the gap before is positive). The closed models ran without retrieval (panel answers). The test is on the gap AFTER retrieval (paired bootstrap CI, exact McNemar, Holm within the overall table (8) and the per-benchmark table (24)). Claude's 20 CRUXEval items were refused by Anthropic's safety filter (counted wrong), so read the excluding-CRUXEval rows for the overall comparison.
 
@@ -930,6 +948,528 @@ Statuses with retrieval: Qwen3.8-27B SCORABLE 250; Ornith-1.5-35B-A3B BUDGET_TRU
 
 ---
 
+## 7F. Stage 2E: improved local Wikipedia search (250 questions)
+
+Summarized from the Stage 2E results archive (`REPORT.md`, generated 2026-11-06, and `HANDOFF.md`). The tables are the report's own numbers. Benchmark names are the internal ids (gpqa_diamond = GPQA Diamond, hle_text = Humanity's Last Exam, cruxeval_o = CRUXEval). The plain-language summary is in the README (section 5.2).
+
+**Set-up.** Qwen3.8-27B and Ornith-1.5-35B-A3B were rerun on the same 250 panel questions with exactly the panel and Stage 2D settings (same GGUF files, llama.cpp b11349, official chat templates, sampling, seeds, thinking budget 16,384 + 2,048, n_ctx 23,552, GPU 1) and the same Wikipedia passages as Stage 2D (snapshot of 1 November 2023, 18,940,032 passages of up to 200 words). Only the search changed:
+
+- **Hybrid search.** BM25 (keyword search) plus dense search (matches by meaning; model bge-small-en-v1.5), top 100 from each list, merged by reciprocal rank fusion (k 60). Reciprocal rank fusion is a simple way to merge two ranked lists.
+- **Query rewriting.** The search uses the question plus up to 3 queries written by the answering model (thinking off). This is one short extra model call per question.
+- **Reranker.** bge-reranker-base re-scores the merged top 50 against the question.
+- **Passage budget.** Passages are added in rank order (from the top 20) up to 3,500 prompt tokens of the model's own tokenizer, capped so every prompt fits the 4,992-token room. The longest prompt was 4,952 tokens.
+- **Selective search.** Passages are used only when the best passage's reranker score is 0.3 or higher.
+
+**Dev/test separation.** Everything was chosen on a separate dev set: 150 SimpleQA Verified questions (including the 100 Stage 2D dev questions) and 100 HLE text-only questions, none from the Stage 2B items, picked with seed 2026. Ten search setups at four budgets were compared on answer recall. Three new setups were run for answers, and 23 selective rules were evaluated offline. The winner was picked by a rule fixed in `DECISIONS.md` before any dev answers. It was frozen in `RETRIEVAL_CONFIG.json` (read-only, SHA-256 `f22296990ce5f3eedafa0d10740920658b5fd69f153d063b8a2a47f030a57ba4`). No test question was used to choose or tune anything. Dev answers came from Ornith only, judged by gpt-oss-20b.
+
+**Scoring.** The panel scorers. SimpleQA and HLE short answers were judged by gpt-oss-20b (primary) and Qwen3.8-27B (second); judges see the original question without passages. "No search" = the panel's answers (Qwen: its Stage 2B answers). "2D" = the Stage 2D BM25 answers. Claude Opus 5.5 and Gemini 4 Argon ran without search.
+
+**Results archive:** `/data/stage2e-results.tar.gz`, SHA-256 `4cbb61f8d5000349bd08aa0ea4d7e2cd6c3f5cc81f60a6750ac586620bc5e723`. Question text, references, reasoning, passages, queries and judge prompts and outputs are stored only as hashes in it.
+
+### 7F.1 No search vs Stage 2D vs Stage 2E (same model, same 250 questions)
+
+Accuracy in %. diff = 2E − comparison (pp). Paired bootstrap 95% CI (10,000 resamples, seed 2026); exact McNemar (b = right only with 2E, c = right only with the comparison). Holm correction within each table (8 overall tests; 24 per-benchmark tests).
+
+| model | items | no search | 2D | 2E | 2E vs no search (pp) | 95% CI | b / c | Holm p | 2E vs 2D (pp) | 95% CI | b / c | Holm p |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | all 250 | 65.6 | 72.4 | 74.8 | +9.2 | [+4.4, +14.0] | 33 / 10 | 0.0048 **sig** | +2.4 | [-1.6, +6.4] | 16 / 10 | 1.0000 |
+| Qwen3.8-27B | excl. CRUXEval (230) | 63.0 | 70.4 | 73.0 | +10.0 | [+4.8, +15.7] | 33 / 10 | 0.0048 **sig** | +2.6 | [-1.7, +7.0] | 16 / 10 | 1.0000 |
+| Ornith-1.5-35B-A3B | all 250 | 64.0 | 68.0 | 70.4 | +6.4 | [+1.6, +11.2] | 27 / 11 | 0.0831 | +2.4 | [-1.6, +6.4] | 18 / 12 | 1.0000 |
+| Ornith-1.5-35B-A3B | excl. CRUXEval (230) | 62.6 | 66.5 | 69.6 | +7.0 | [+1.7, +12.2] | 27 / 11 | 0.0831 | +3.0 | [-1.7, +7.8] | 18 / 11 | 1.0000 |
+
+Per benchmark:
+
+| model | benchmark | n | no search | 2D | 2E | 2E vs no search (pp) | 95% CI | Holm p | 2E vs 2D (pp) | 95% CI | Holm p |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | gpqa_diamond | 98 | 87.8 | 93.9 | 87.8 | +0.0 | [-5.1, +6.1] | 1.0000 | -6.1 | [-11.2, -2.0] | 0.6562 |
+| Qwen3.8-27B | livecodebench | 30 | 83.3 | 73.3 | 76.7 | -6.7 | [-16.7, +0.0] | 1.0000 | +3.3 | [-6.7, +13.3] | 1.0000 |
+| Qwen3.8-27B | simpleqa_verified | 40 | 12.5 | 57.5 | 77.5 | +65.0 | [+50.0, +80.0] | 0.0000 **sig** | +20.0 | [+7.5, +32.5] | 0.1719 |
+| Qwen3.8-27B | hle_text | 40 | 22.5 | 12.5 | 17.5 | -5.0 | [-17.5, +7.5] | 1.0000 | +5.0 | [-10.0, +17.5] | 1.0000 |
+| Qwen3.8-27B | musr | 22 | 90.9 | 90.9 | 95.5 | +4.5 | [+0.0, +13.6] | 1.0000 | +4.5 | [+0.0, +13.6] | 1.0000 |
+| Qwen3.8-27B | cruxeval_o | 20 | 95.0 | 95.0 | 95.0 | +0.0 | [+0.0, +0.0] | 1.0000 | +0.0 | [+0.0, +0.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | gpqa_diamond | 98 | 86.7 | 85.7 | 87.8 | +1.0 | [-3.1, +5.1] | 1.0000 | +2.0 | [-5.1, +9.2] | 1.0000 |
+| Ornith-1.5-35B-A3B | livecodebench | 30 | 63.3 | 63.3 | 63.3 | +0.0 | [-13.3, +13.3] | 1.0000 | +0.0 | [-13.3, +13.3] | 1.0000 |
+| Ornith-1.5-35B-A3B | simpleqa_verified | 40 | 17.5 | 60.0 | 72.5 | +55.0 | [+40.0, +70.0] | 0.0000 **sig** | +12.5 | [+0.0, +25.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | hle_text | 40 | 30.0 | 17.5 | 20.0 | -10.0 | [-20.0, -2.5] | 1.0000 | +2.5 | [-5.0, +12.5] | 1.0000 |
+| Ornith-1.5-35B-A3B | musr | 22 | 95.5 | 86.4 | 81.8 | -13.6 | [-31.8, +0.0] | 1.0000 | -4.5 | [-22.7, +9.1] | 1.0000 |
+| Ornith-1.5-35B-A3B | cruxeval_o | 20 | 80.0 | 85.0 | 80.0 | +0.0 | [+0.0, +0.0] | 1.0000 | -5.0 | [-15.0, +0.0] | 1.0000 |
+
+Averaged over the two models, SimpleQA goes from 15% with no search to 59% with Stage 2D and 75% with Stage 2E; over all 250 questions 64.8% → 70.2% → 72.6%. The improvement over 2D is not statistically significant on 250 questions.
+
+### 7F.2 Gap to Claude Opus 5.5 and Gemini 4 Argon: no search, after 2D, after 2E
+
+gap = closed − open accuracy (pp; positive = closed model ahead) on the items both have (Gemini: 249). share = (gap before − gap after) / gap before. The closed models ran without search. The test is on the gap after 2E (paired bootstrap CI, exact McNemar, Holm within the overall (8) and per-benchmark (24) rows). Claude's 20 CRUXEval items were refused (counted wrong), so read the excluding-CRUXEval rows.
+
+| open model | closed model | items | closed acc | open: none / 2D / 2E | gap none | gap 2D | gap 2E | share closed 2D | share closed 2E | gap 2E 95% CI | Holm p (2E gap) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | Claude Opus 5.5 | all 250 (n 250) | 77.2 | 65.6 / 72.4 / 74.8 | +11.6 | +4.8 | +2.4 | 58.6% | 79.3% | [-4.0, +8.8] | 0.5504 |
+| Qwen3.8-27B | Claude Opus 5.5 | excl. CRUXEval (230) (n 230) | 83.9 | 63.0 / 70.4 / 73.0 | +20.9 | +13.5 | +10.9 | 35.4% | 47.9% | [+4.8, +17.0] | 0.0031 |
+| Qwen3.8-27B | Gemini 4 Argon | all 250 (n 249) | 82.7 | 65.5 / 72.3 / 74.7 | +17.3 | +10.4 | +8.0 | 39.5% | 53.5% | [+3.2, +13.3] | 0.0146 |
+| Qwen3.8-27B | Gemini 4 Argon | excl. CRUXEval (230) (n 230) | 81.3 | 63.0 / 70.4 / 73.0 | +18.3 | +10.9 | +8.3 | 40.5% | 54.8% | [+2.6, +13.9] | 0.0162 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | all 250 (n 250) | 77.2 | 64.0 / 68.0 / 70.4 | +13.2 | +9.2 | +6.8 | 30.3% | 48.5% | [+0.0, +13.2] | 0.1207 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | excl. CRUXEval (230) (n 230) | 83.9 | 62.6 / 66.5 / 69.6 | +21.3 | +17.4 | +14.3 | 18.4% | 32.7% | [+8.3, +20.4] | 0.0001 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | all 250 (n 249) | 82.7 | 64.3 / 67.9 / 70.7 | +18.5 | +14.9 | +12.0 | 19.6% | 34.8% | [+6.8, +17.7] | 0.0003 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | excl. CRUXEval (230) (n 230) | 81.3 | 62.6 / 66.5 / 69.6 | +18.7 | +14.8 | +11.7 | 20.9% | 37.2% | [+6.1, +17.4] | 0.0009 |
+| Qwen3.8-27B | Claude Opus 5.5 | gpqa_diamond (n 98) | 90.8 | 87.8 / 93.9 / 87.8 | +3.1 | -3.1 | +3.1 | 200.0% | 0.0% | [-3.1, +9.2] | 1.0000 |
+| Qwen3.8-27B | Claude Opus 5.5 | livecodebench (n 30) | 96.7 | 83.3 / 73.3 / 76.7 | +13.3 | +23.3 | +20.0 | -75.0% | -50.0% | [+6.7, +36.7] | 0.5312 |
+| Qwen3.8-27B | Claude Opus 5.5 | simpleqa_verified (n 40) | 75.0 | 12.5 / 57.5 / 77.5 | +62.5 | +17.5 | -2.5 | 72.0% | 104.0% | [-22.5, +17.5] | 1.0000 |
+| Qwen3.8-27B | Claude Opus 5.5 | hle_text (n 40) | 60.0 | 22.5 / 12.5 / 17.5 | +37.5 | +47.5 | +42.5 | -26.7% | -13.3% | [+27.5, +57.5] | 0.0004 |
+| Qwen3.8-27B | Claude Opus 5.5 | musr (n 22) | 95.5 | 90.9 / 90.9 / 95.5 | +4.5 | +4.5 | +0.0 | 0.0% | 100.0% | [-13.6, +13.6] | 1.0000 |
+| Qwen3.8-27B | Claude Opus 5.5 | cruxeval_o (n 20) | 0.0 | 95.0 / 95.0 / 95.0 | -95.0 | -95.0 | -95.0 | – | – | [-100.0, -85.0] | 0.0001 |
+| Qwen3.8-27B | Gemini 4 Argon | gpqa_diamond (n 98) | 95.9 | 87.8 / 93.9 / 87.8 | +8.2 | +2.0 | +8.2 | 75.0% | 0.0% | [+3.1, +14.3] | 0.1484 |
+| Qwen3.8-27B | Gemini 4 Argon | livecodebench (n 30) | 86.7 | 83.3 / 73.3 / 76.7 | +3.3 | +13.3 | +10.0 | -300.0% | -200.0% | [-3.3, +23.3] | 1.0000 |
+| Qwen3.8-27B | Gemini 4 Argon | simpleqa_verified (n 40) | 75.0 | 12.5 / 57.5 / 77.5 | +62.5 | +17.5 | -2.5 | 72.0% | 104.0% | [-22.5, +17.5] | 1.0000 |
+| Qwen3.8-27B | Gemini 4 Argon | hle_text (n 40) | 37.5 | 22.5 / 12.5 / 17.5 | +15.0 | +25.0 | +20.0 | -66.7% | -33.3% | [+2.5, +37.5] | 0.8606 |
+| Qwen3.8-27B | Gemini 4 Argon | musr (n 22) | 100.0 | 90.9 / 90.9 / 95.5 | +9.1 | +9.1 | +4.5 | 0.0% | 50.0% | [+0.0, +13.6] | 1.0000 |
+| Qwen3.8-27B | Gemini 4 Argon | cruxeval_o (n 19) | 100.0 | 94.7 / 94.7 / 94.7 | +5.3 | +5.3 | +5.3 | 0.0% | 0.0% | [+0.0, +15.8] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | gpqa_diamond (n 98) | 90.8 | 86.7 / 85.7 / 87.8 | +4.1 | +5.1 | +3.1 | -25.0% | 25.0% | [-3.1, +9.2] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | livecodebench (n 30) | 96.7 | 63.3 / 63.3 / 63.3 | +33.3 | +33.3 | +33.3 | 0.0% | 0.0% | [+16.7, +50.0] | 0.0391 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | simpleqa_verified (n 40) | 75.0 | 17.5 / 60.0 / 72.5 | +57.5 | +15.0 | +2.5 | 73.9% | 95.7% | [-17.5, +22.5] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | hle_text (n 40) | 60.0 | 30.0 / 17.5 / 20.0 | +30.0 | +42.5 | +40.0 | -41.7% | -33.3% | [+25.0, +55.0] | 0.0007 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | musr (n 22) | 95.5 | 95.5 / 86.4 / 81.8 | +0.0 | +9.1 | +13.6 | – | – | [+0.0, +31.8] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | cruxeval_o (n 20) | 0.0 | 80.0 / 85.0 / 80.0 | -80.0 | -85.0 | -80.0 | – | – | [-95.0, -60.0] | 0.0007 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | gpqa_diamond (n 98) | 95.9 | 86.7 / 85.7 / 87.8 | +9.2 | +10.2 | +8.2 | -11.1% | 11.1% | [+3.1, +14.3] | 0.1484 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | livecodebench (n 30) | 86.7 | 63.3 / 63.3 / 63.3 | +23.3 | +23.3 | +23.3 | 0.0% | 0.0% | [+6.7, +40.0] | 0.6250 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | simpleqa_verified (n 40) | 75.0 | 17.5 / 60.0 / 72.5 | +57.5 | +15.0 | +2.5 | 73.9% | 95.7% | [-17.5, +22.5] | 1.0000 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | hle_text (n 40) | 37.5 | 30.0 / 17.5 / 20.0 | +7.5 | +20.0 | +17.5 | -166.7% | -133.3% | [+0.0, +35.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | musr (n 22) | 100.0 | 95.5 / 86.4 / 81.8 | +4.5 | +13.6 | +18.2 | -200.0% | -300.0% | [+4.5, +36.4] | 1.0000 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | cruxeval_o (n 19) | 100.0 | 84.2 / 84.2 / 84.2 | +15.8 | +15.8 | +15.8 | 0.0% | 0.0% | [+0.0, +31.6] | 1.0000 |
+
+On average, on the 230 questions every model attempted, Stage 2D closed 29% of the gap and Stage 2E closes 43%.
+
+### 7F.3 Search recall on the test items, and accuracy split by it
+
+Found = the normalised reference answer appears as whole words in the passages put in the prompt (the Stage 2D rule). Targets as in Stage 2D: the reference answer for SimpleQA and HLE exact-match items; the correct option text for GPQA and HLE multiple-choice (indicative only). 2E passages differ per model, because each model writes its own queries and the token budget uses its own tokenizer. "Search found" counts the answer anywhere in the top-20 ranked candidates, whether or not selective search then used them.
+
+| benchmark | target | n | 2D found | 2E Qwen in prompt | 2E Qwen search found | 2E Ornith in prompt | 2E Ornith search found |
+|---|---|---|---|---|---|---|---|
+| simpleqa_verified | reference answer | 40 | 18 (45.0%) | 23 (57.5%) | 27 (67.5%) | 23 (57.5%) | 26 (65.0%) |
+| hle_text | reference answer | 26 | 1 (3.8%) | 3 (11.5%) | 5 (19.2%) | 2 (7.7%) | 4 (15.4%) |
+| hle_text | correct option text | 14 | 1 (7.1%) | 1 (7.1%) | 2 (14.3%) | 1 (7.1%) | 1 (7.1%) |
+| gpqa_diamond | correct option text | 98 | 8 (8.2%) | 9 (9.2%) | 11 (11.2%) | 8 (8.2%) | 10 (10.2%) |
+
+Accuracy split by whether the answer was in the 2E prompt (SimpleQA + HLE exact-match items):
+
+| model | answer in 2E prompt? | n | no search | 2D | 2E |
+|---|---|---|---|---|---|
+| Qwen3.8-27B | yes | 26 | 4 (15.4%) | 18 (69.2%) | 23 (88.5%) |
+| Qwen3.8-27B | no | 40 | 8 (20.0%) | 8 (20.0%) | 13 (32.5%) |
+| Ornith-1.5-35B-A3B | yes | 25 | 5 (20.0%) | 18 (72.0%) | 22 (88.0%) |
+| Ornith-1.5-35B-A3B | no | 41 | 10 (24.4%) | 11 (26.8%) | 13 (31.7%) |
+
+### 7F.4 Which part helped most (dev set, never the test items)
+
+**Answer recall on the 150 SimpleQA dev items** (the reference answer appears in the passages put in the prompt; Ornith tokenizer). The Stage 2D rule (BM25 top-10 in 3,000 characters) gives 46.7% (70/150) with about 639 passage tokens.
+
+| Setup | 750 tok | 1,500 tok | 2,500 tok | 3,500 tok | any of top-20 |
+|---|---|---|---|---|---|
+| BM25 alone (Stage 2D method, token budget) | 46.0% | 51.3% | 54.0% | 55.3% | 58.0% |
+| dense alone (bge-small) | 26.7% | 40.0% | 45.3% | 47.3% | 50.7% |
+| hybrid BM25 + dense (RRF) | 40.0% | 48.7% | 52.0% | 54.0% | 56.0% |
+| + reranker over fused top-50 | 48.0% | 52.0% | 53.3% | 55.3% | 57.3% |
+| + reranker over fused top-100 | 50.0% | 55.3% | 56.7% | 58.0% | 59.3% |
+| hybrid + query rewriting (no reranker) | 40.0% | 52.7% | 56.7% | 58.0% | 60.7% |
+| hybrid + rewriting + reranker top-50 | 49.3% | 53.3% | 58.0% | 59.3% | 60.7% |
+| hybrid + rewriting + reranker top-100 | 50.0% | 55.3% | 57.3% | 59.3% | 62.0% |
+| BM25 + reranker top-50 | 50.7% | 52.7% | 55.3% | 56.7% | 59.3% |
+| dense + reranker top-50 | 42.7% | 48.0% | 48.0% | 48.7% | 50.0% |
+
+**Recall gain of each part** (SimpleQA dev, 3,500-token budget; each row adds one part):
+
+| Step | Recall before | after | gain (points) |
+|---|---|---|---|
+| Stage 2D rule (BM25, ~640 tokens) → BM25 with the larger token budget (more passages only) | 46.7% | 55.3% | +8.6 |
+| BM25 → hybrid BM25 + dense | 55.3% | 54.0% | -1.3 |
+| hybrid → + reranker (top-50) | 54.0% | 55.3% | +1.3 |
+| hybrid + reranker → + query rewriting | 55.3% | 59.3% | +4.0 |
+| hybrid → + query rewriting (no reranker) | 54.0% | 58.0% | +4.0 |
+
+**Dev answers** (Ornith-1.5-35B-A3B, 150 SimpleQA + 100 HLE dev items, gpt-oss-20b judge). No search: SimpleQA 14.0%, HLE 25.0%.
+
+| Condition | Search rule | SimpleQA | HLE | Mean | Search used (SQ / HLE) |
+|---|---|---|---|---|---|
+| bm25_2d | always | 61.3% | 22.0% | 41.7% | 100.0% / 100.0% |
+| bm25_2d | check | 61.3% | 26.0% | 43.7% | 100.0% / 28.0% |
+| e1_rr50rw_3500 (hybrid_rr50_rw @ 3,500 tok) | always | 67.3% | 26.0% | 46.7% | 100.0% / 100.0% |
+| e1_rr50rw_3500 (hybrid_rr50_rw @ 3,500 tok) | top@0.3 | 68.0% | 29.0% | 48.5% | 96.0% / 74.0% |
+| e2_rr100_3500 (hybrid_rr100 @ 3,500 tok) | always | 66.7% | 19.0% | 42.8% | 100.0% / 100.0% |
+| e2_rr100_3500 (hybrid_rr100 @ 3,500 tok) | check | 66.7% | 25.0% | 45.8% | 100.0% / 28.0% |
+| e3_rr50rw_2500 (hybrid_rr50_rw @ 2,500 tok) | always | 66.0% | 25.0% | 45.5% | 100.0% / 100.0% |
+| e3_rr50rw_2500 (hybrid_rr50_rw @ 2,500 tok) | top@0.3 | 66.7% | 27.0% | 46.8% | 96.0% / 74.0% |
+
+- The biggest single recall gain was the larger passage budget (+8.6 points).
+- **Chosen:** condition `e1_rr50rw_3500` (hybrid + query rewriting + reranker over the top 50, 3,500 tokens) with the selective rule `top@0.3`: dev SimpleQA 68.0%, HLE 29.0% (no search 14.0% / 25.0%).
+- Choosing the best of several dev options slightly overstates the dev numbers. The test numbers are not affected.
+
+### 7F.5 Selective search and the HLE drop
+
+Frozen rule: search only when the best passage's reranker score is >= 0.3. How often search was used on the test items:
+
+| model | gpqa_diamond | livecodebench | simpleqa_verified | hle_text | musr | cruxeval_o | all |
+|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | 77/98 | 25/30 | 39/40 | 32/40 | 14/22 | 2/20 | 189/250 |
+| Ornith-1.5-35B-A3B | 81/98 | 24/30 | 39/40 | 31/40 | 17/22 | 3/20 | 195/250 |
+
+HLE (40 test items):
+
+| model | no search | 2D | 2E | 2E vs no search | 2E vs 2D |
+|---|---|---|---|---|---|
+| Qwen3.8-27B | 22.5 | 12.5 | 17.5 | -5.0 pp (b/c 2/4, Holm p 1) | +5.0 pp (b/c 5/3, Holm p 1) |
+| Ornith-1.5-35B-A3B | 30.0 | 17.5 | 20.0 | -10.0 pp (b/c 0/4, Holm p 1) | +2.5 pp (b/c 2/1, Holm p 1) |
+
+Selective search did not fix the HLE drop. 2E is a little better than 2D on HLE but still below no search for both models; the 40-item differences are not significant either way. The rule still searched about 80% of the GPQA and HLE test items. The dev HLE gain that selected it (+3 points on 100 items, best of up to 23 rules) did not carry over to the test items.
+
+### 7F.6 Where 2E hurt and helped (vs no search)
+
+right→wrong = correct with no search, wrong with 2E; wrong→right = the reverse. Some flips are sampling noise.
+
+| model | benchmark | n | right→wrong | wrong→right | net | (2D net) |
+|---|---|---|---|---|---|---|
+| Qwen3.8-27B | gpqa_diamond | 98 | 4 | 4 | +0 | +6 |
+| Qwen3.8-27B | livecodebench | 30 | 2 | 0 | -2 | -3 |
+| Qwen3.8-27B | simpleqa_verified | 40 | 0 | 26 | +26 | +18 |
+| Qwen3.8-27B | hle_text | 40 | 4 | 2 | -2 | -4 |
+| Qwen3.8-27B | musr | 22 | 0 | 1 | +1 | +0 |
+| Qwen3.8-27B | cruxeval_o | 20 | 0 | 0 | +0 | +0 |
+| Qwen3.8-27B | **all** | 250 | 10 | 33 | +23 | +17 |
+| Ornith-1.5-35B-A3B | gpqa_diamond | 98 | 2 | 3 | +1 | -1 |
+| Ornith-1.5-35B-A3B | livecodebench | 30 | 2 | 2 | +0 | +0 |
+| Ornith-1.5-35B-A3B | simpleqa_verified | 40 | 0 | 22 | +22 | +17 |
+| Ornith-1.5-35B-A3B | hle_text | 40 | 4 | 0 | -4 | -5 |
+| Ornith-1.5-35B-A3B | musr | 22 | 3 | 0 | -3 | -2 |
+| Ornith-1.5-35B-A3B | cruxeval_o | 20 | 0 | 0 | +0 | +1 |
+| Ornith-1.5-35B-A3B | **all** | 250 | 11 | 27 | +16 | +10 |
+
+### 7F.7 Cost
+
+**Search time per question** (one question at a time; BM25 on CPU, dense search with FAISS on CPU, query encoder and reranker on a T1000):
+
+| Model | Retrieval mean | Median | 95th percentile | Max | Query-rewrite call (GPU 1), mean |
+|---|---|---|---|---|---|
+| Qwen3.8-27B | 4.90 s | 4.88 s | 6.53 s | 7.13 s | 1.71 s |
+| Ornith-1.5-35B-A3B | 6.18 s | 5.88 s | 8.32 s | 16.43 s | 0.55 s |
+
+Stage 2D BM25: mean 0.20 s.
+
+**Index sizes and build times.**
+
+| Part | Size | Build |
+|---|---|---|
+| BM25 Lucene index (Stage 2D, reused) | 16.2 GB | 5 min on CPU |
+| Dense embeddings (18,940,032 vectors × 384, float16) | 14.5 GB | 2.9 h on the RTX 4500 Ada (GPU 1) |
+| FAISS exact index (float32, held in RAM when searching) | 29.1 GB | 3 min on CPU |
+| Embedder (bge-small-en-v1.5) | 133 MB | |
+| Reranker (bge-reranker-base) | 1.1 GB | |
+
+**Test run time:** Ornith 4.2 h, Qwen about 28 h, on GPU 1.
+
+**Effect on the model's work** (paired per item; prompt tokens from the server). Seconds per item exclude the search itself and the query-rewrite call. Qwen's no-search seconds come from Stage 2B (October 2026), same GPU and settings.
+
+| model | benchmark | n | extra prompt tokens 2D / 2E (mean) | thinking tokens none → 2D → 2E (mean) | seconds/item none → 2D → 2E | forced conclusions none → 2D → 2E |
+|---|---|---|---|---|---|---|
+| Qwen3.8-27B | gpqa_diamond | 98 | 742 / 2676 | 8700 → 8695 → 9274 | 422 → 424 → 454 | 30 → 30 → 31 |
+| Qwen3.8-27B | livecodebench | 30 | 768 / 2824 | 11157 → 11891 → 11987 | 551 → 587 → 599 | 14 → 16 → 16 |
+| Qwen3.8-27B | simpleqa_verified | 40 | 632 / 3279 | 6680 → 2837 → 1826 | 314 → 135 → 90 | 6 → 3 → 0 |
+| Qwen3.8-27B | hle_text | 40 | 704 / 2688 | 14068 → 14614 → 13840 | 684 → 711 → 679 | 30 → 30 → 30 |
+| Qwen3.8-27B | musr | 22 | 547 / 2165 | 4836 → 3760 → 4017 | 248 → 197 → 213 | 1 → 0 → 0 |
+| Qwen3.8-27B | cruxeval_o | 20 | 800 / 336 | 1379 → 1005 → 1370 | 69 → 51 → 69 | 0 → 0 → 0 |
+| Qwen3.8-27B | **all** | 250 | 710 / 2549 | 8605 → 8039 → 8044 | 419 → 394 → 397 | 81 → 79 → 77 |
+| Ornith-1.5-35B-A3B | gpqa_diamond | 98 | 744 / 2806 | 6089 → 5809 → 6304 | 58 → 56 → 62 | 20 → 15 → 21 |
+| Ornith-1.5-35B-A3B | livecodebench | 30 | 779 / 2659 | 10937 → 10494 → 10597 | 105 → 102 → 106 | 14 → 17 → 15 |
+| Ornith-1.5-35B-A3B | simpleqa_verified | 40 | 637 / 3277 | 367 → 238 → 314 | 4 → 3 → 5 | 0 → 0 → 0 |
+| Ornith-1.5-35B-A3B | hle_text | 40 | 705 / 2609 | 11699 → 12084 → 11991 | 109 → 112 → 114 | 21 → 23 → 21 |
+| Ornith-1.5-35B-A3B | musr | 22 | 547 / 2634 | 4947 → 3541 → 2593 | 48 → 36 → 28 | 2 → 1 → 0 |
+| Ornith-1.5-35B-A3B | cruxeval_o | 20 | 804 / 534 | 1224 → 718 → 1233 | 13 → 9 → 13 | 0 → 0 → 0 |
+| Ornith-1.5-35B-A3B | **all** | 250 | 711 / 2643 | 6163 → 5877 → 6038 | 59 → 57 → 60 | 57 → 56 → 57 |
+
+### 7F.8 Judge agreement and run health
+
+SimpleQA + HLE short answers, 2E answers:
+
+| answers by | n judged by both | agreement | Cohen's κ | gpt-oss-20b says correct | Qwen3.8-27B says correct |
+|---|---|---|---|---|---|
+| Qwen3.8-27B | 63 | 100.0% | 1.00 | 36 | 36 |
+| Ornith-1.5-35B-A3B | 65 | 98.5% | 0.97 | 35 | 36 |
+
+Qwen3.8-27B also judges its own answers (as in the panel and 2D); the primary verdict is always gpt-oss-20b's.
+
+Statuses (2E): Qwen3.8-27B BUDGET_TRUNCATED 4, SCORABLE 246; Ornith-1.5-35B-A3B BUDGET_TRUNCATED 5, SCORABLE 245. Any non-SCORABLE status counts as wrong, as in the panel.
+
+### 7F.9 Caveats
+
+- **Snapshot date.** Wikipedia as of 1 November 2023 (same as 2D). Later facts are missing. SimpleQA questions were written from Wikipedia pages, which is why search helps so much there.
+- **Dev-set choices.** The setup, budget and selective rule were chosen with Ornith's answers only, because Qwen is too slow to run on the dev set several times. Qwen uses the same frozen setup with its own query rewrites.
+- **Small per-benchmark samples** (20 to 98 items). Per-benchmark differences are noisy. The prompts differ between the three runs, so they are different samples even with the same seed.
+- **Closed models ran without search.** They would likely gain from it too. Claude's CRUXEval items were refused.
+- **Three runs, one sample each.** The no-search, 2D and 2E answers are separate runs.
+- **Recall measure** is string matching: differently phrased answers count as not found and short numbers can match by chance.
+- **Extra model call.** Query rewriting is one short extra call to the same model, counted in the search time.
+- **Qwen GPQA vs 2D.** Qwen's GPQA score fell from 93.9% (2D) to 87.8% (2E), back to its no-search level. The unadjusted CI excludes zero, but the drop is not significant after Holm correction, and Ornith's GPQA rose slightly. The longer passage block (about 2,700 vs about 740 tokens) may distract on some science questions.
+- **The selective rule is weakly selective** (section 7F.5).
+
+---
+
+## 7G. Stage 2F: search router, code self-testing and speed (250 questions)
+
+Summarized from the Stage 2F results archive (`REPORT.md`, generated 2026-11-10, and `HANDOFF.md`). The tables are the report's own numbers. The plain-language summary is in the README (section 5.1).
+
+**What ran.** Four parts, on the same 250 panel questions and the frozen panel settings, with one change per part:
+
+1. **Router.** A few short calls to the answering model decide if a question should be searched. Routed questions get the exact Stage 2E search; the others get no search.
+2. **Code self-testing** on the 30 LiveCodeBench items. Attempt 0 is the existing no-search answer (same prompt, seed and settings), so first-try and final results are paired. Only the public tests are used during repair. The final code is scored with the panel scorer on the official test list (public + private), as in every earlier stage.
+3. **Speed-ups for Qwen** on dev items only: MTP (Qwen's own multi-token-prediction head) and a DFlash small draft model (same family and tokenizer), with a newer llama.cpp (b12226). The frozen build b11349 was left untouched.
+4. **Thinking budget vs accuracy:** Ornith at 4,096 and 8,192 thinking tokens and Qwen at 8,192, with the router on.
+
+**Dev/test separation and frozen configs.** The router, the self-test loop and the MTP settings were chosen on dev items only. Every choice is in `DECISIONS.md`, written before the data it governs. The frozen configs each have a SHA-256: `ROUTER_CONFIG.json` (`bfb6f9b8ed76847211369f205786d33c26ce7c984bcd94eed036bd259e5ff131`), `PHASE2_CONFIG.json` and `PHASE4_CONFIG.json` (the report does not print the hashes of these two). GPU 1 only for the models; the T1000s only for the search models.
+
+**Best combined setup** = router + 2E search on routed items + code self-testing + full thinking.
+
+**Results archive:** `/data/stage2f-results.tar.gz`, SHA-256 `ea605722c168919f96031a6f02e88fa7410a4d4b057c08a63eaa2792cbbe82cf`.
+
+### 7G.1 Best combined setup vs earlier stages
+
+diff = 2F combined − comparison (points). Paired bootstrap 95% CI (10,000 resamples, seed 2026), exact McNemar (b = right only with 2F, c = right only with the comparison), Holm within the table.
+
+| model | items | vs | comparison % | 2F % | diff | 95% CI | b / c | Holm p |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | all 250 | no search | 65.6 | 76.0 | +10.4 | [+6.4, +14.4] | 27 / 1 | 0.0000 **sig** |
+| Qwen3.8-27B | all 250 | 2D | 72.4 | 76.0 | +3.6 | [-0.4, +7.6] | 17 / 8 | 0.6465 |
+| Qwen3.8-27B | all 250 | 2E | 74.8 | 76.0 | +1.2 | [-2.4, +4.8] | 11 / 8 | 1.0000 |
+| Qwen3.8-27B | excl. CRUXEval (230) | no search | 63.0 | 74.3 | +11.3 | [+7.4, +15.7] | 27 / 1 | 0.0000 **sig** |
+| Qwen3.8-27B | excl. CRUXEval (230) | 2D | 70.4 | 74.3 | +3.9 | [-0.0, +8.3] | 17 / 8 | 0.6465 |
+| Qwen3.8-27B | excl. CRUXEval (230) | 2E | 73.0 | 74.3 | +1.3 | [-2.6, +5.2] | 11 / 8 | 1.0000 |
+| Ornith-1.5-35B-A3B | all 250 | no search | 64.0 | 73.2 | +9.2 | [+5.6, +13.2] | 24 / 1 | 0.0000 **sig** |
+| Ornith-1.5-35B-A3B | all 250 | 2D | 68.0 | 73.2 | +5.2 | [+1.2, +9.2] | 21 / 8 | 0.1688 |
+| Ornith-1.5-35B-A3B | all 250 | 2E | 70.4 | 73.2 | +2.8 | [-0.4, +6.4] | 13 / 6 | 0.6683 |
+| Ornith-1.5-35B-A3B | excl. CRUXEval (230) | no search | 62.6 | 72.6 | +10.0 | [+6.1, +14.3] | 24 / 1 | 0.0000 **sig** |
+| Ornith-1.5-35B-A3B | excl. CRUXEval (230) | 2D | 66.5 | 72.6 | +6.1 | [+1.7, +10.4] | 21 / 7 | 0.1003 |
+| Ornith-1.5-35B-A3B | excl. CRUXEval (230) | 2E | 69.6 | 72.6 | +3.0 | [-0.4, +7.0] | 13 / 6 | 0.6683 |
+
+Per benchmark:
+
+| model | benchmark | n | no search | 2D | 2E | 2F | 2F vs none | 95% CI | Holm p | 2F vs 2E | 95% CI | Holm p |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | gpqa_diamond | 98 | 87.8 | 93.9 | 87.8 | 87.8 | +0.0 | [+0.0, +0.0] | 1.0000 | +0.0 | [-6.1, +5.1] | 1.0000 |
+| Qwen3.8-27B | livecodebench | 30 | 83.3 | 73.3 | 76.7 | 86.7 | +3.3 | [+0.0, +10.0] | 1.0000 | +10.0 | [+0.0, +23.3] | 1.0000 |
+| Qwen3.8-27B | simpleqa_verified | 40 | 12.5 | 57.5 | 77.5 | 75.0 | +62.5 | [+45.0, +77.5] | 0.0000 **sig** | -2.5 | [-7.5, +0.0] | 1.0000 |
+| Qwen3.8-27B | hle_text | 40 | 22.5 | 12.5 | 17.5 | 22.5 | +0.0 | [+0.0, +0.0] | 1.0000 | +5.0 | [-7.5, +17.5] | 1.0000 |
+| Qwen3.8-27B | musr | 22 | 90.9 | 90.9 | 95.5 | 90.9 | +0.0 | [+0.0, +0.0] | 1.0000 | -4.5 | [-13.6, +0.0] | 1.0000 |
+| Qwen3.8-27B | cruxeval_o | 20 | 95.0 | 95.0 | 95.0 | 95.0 | +0.0 | [+0.0, +0.0] | 1.0000 | +0.0 | [+0.0, +0.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | gpqa_diamond | 98 | 86.7 | 85.7 | 87.8 | 86.7 | +0.0 | [+0.0, +0.0] | 1.0000 | -1.0 | [-5.1, +3.1] | 1.0000 |
+| Ornith-1.5-35B-A3B | livecodebench | 30 | 63.3 | 63.3 | 63.3 | 70.0 | +6.7 | [+0.0, +16.7] | 1.0000 | +6.7 | [-10.0, +23.3] | 1.0000 |
+| Ornith-1.5-35B-A3B | simpleqa_verified | 40 | 17.5 | 60.0 | 72.5 | 70.0 | +52.5 | [+35.0, +70.0] | 0.0001 **sig** | -2.5 | [-7.5, +0.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | hle_text | 40 | 30.0 | 17.5 | 20.0 | 30.0 | +0.0 | [+0.0, +0.0] | 1.0000 | +10.0 | [+2.5, +20.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | musr | 22 | 95.5 | 86.4 | 81.8 | 95.5 | +0.0 | [+0.0, +0.0] | 1.0000 | +13.6 | [+0.0, +31.8] | 1.0000 |
+| Ornith-1.5-35B-A3B | cruxeval_o | 20 | 80.0 | 85.0 | 80.0 | 80.0 | +0.0 | [+0.0, +0.0] | 1.0000 | +0.0 | [+0.0, +0.0] | 1.0000 |
+
+**Qwen GPQA note.** Qwen's GPQA 93.9% in Stage 2D fell to 87.8% in Stage 2E and stays at 87.8% here, so the earlier "Qwen beats Claude on GPQA" reading of Stage 2D is not supported.
+
+### 7G.2 Gap to Claude Opus 5.5 and Gemini 4 Argon
+
+gap = closed − open accuracy (points; positive = closed model ahead) on items both have (Gemini: 249). share = (gap with no search − gap now) / gap with no search. Closed models ran without search. The test is on the 2F gap (paired bootstrap, exact McNemar, Holm within the overall (8) and per-benchmark (24) rows). Claude's 20 CRUXEval items were refused (counted wrong), so read the excluding-CRUXEval rows.
+
+| open model | closed model | items | closed acc | open: none / 2D / 2E / 2F | gap none | gap 2D | gap 2E | gap 2F | share closed 2D | 2E | 2F | gap 2F 95% CI | Holm p (2F gap) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | Claude Opus 5.5 | all 250 (n 250) | 77.2 | 65.6 / 72.4 / 74.8 / 76.0 | +11.6 | +4.8 | +2.4 | +1.2 | 58.6% | 79.3% | 89.7% | [-5.2, +7.6] | 0.8072 |
+| Qwen3.8-27B | Claude Opus 5.5 | excl. CRUXEval (230) (n 230) | 83.9 | 63.0 / 70.4 / 73.0 / 74.3 | +20.9 | +13.5 | +10.9 | +9.6 | 35.4% | 47.9% | 54.2% | [+3.9, +15.2] | 0.0146 **sig** |
+| Qwen3.8-27B | Gemini 4 Argon | all 250 (n 249) | 82.7 | 65.5 / 72.3 / 74.7 / 75.9 | +17.3 | +10.4 | +8.0 | +6.8 | 39.5% | 53.5% | 60.5% | [+2.0, +12.0] | 0.0460 **sig** |
+| Qwen3.8-27B | Gemini 4 Argon | excl. CRUXEval (230) (n 230) | 81.3 | 63.0 / 70.4 / 73.0 / 74.3 | +18.3 | +10.9 | +8.3 | +7.0 | 40.5% | 54.8% | 61.9% | [+1.7, +12.2] | 0.0498 **sig** |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | all 250 (n 250) | 77.2 | 64.0 / 68.0 / 70.4 / 73.2 | +13.2 | +9.2 | +6.8 | +4.0 | 30.3% | 48.5% | 69.7% | [-2.8, +10.4] | 0.5776 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | excl. CRUXEval (230) (n 230) | 83.9 | 62.6 / 66.5 / 69.6 / 72.6 | +21.3 | +17.4 | +14.3 | +11.3 | 18.4% | 32.7% | 46.9% | [+5.2, +17.4] | 0.0055 **sig** |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | all 250 (n 249) | 82.7 | 64.3 / 67.9 / 70.7 / 73.5 | +18.5 | +14.9 | +12.0 | +9.2 | 19.6% | 34.8% | 50.0% | [+3.6, +14.9] | 0.0146 **sig** |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | excl. CRUXEval (230) (n 230) | 81.3 | 62.6 / 66.5 / 69.6 / 72.6 | +18.7 | +14.8 | +11.7 | +8.7 | 20.9% | 37.2% | 53.5% | [+2.6, +14.8] | 0.0330 **sig** |
+
+Averaged over the 4 model pairs (230 questions, CRUXEval left out): 2D closed 29%, 2E 43% and the 2F combined setup 54% of the no-search gap.
+
+Per benchmark:
+
+| open model | closed model | items | closed acc | open: none / 2D / 2E / 2F | gap none | gap 2D | gap 2E | gap 2F | share closed 2D | 2E | 2F | gap 2F 95% CI | Holm p (2F gap) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | Claude Opus 5.5 | gpqa_diamond (n 98) | 90.8 | 87.8 / 93.9 / 87.8 / 87.8 | +3.1 | -3.1 | +3.1 | +3.1 | 200.0% | 0.0% | 0.0% | [-4.1, +10.2] | 1.0000 |
+| Qwen3.8-27B | Claude Opus 5.5 | livecodebench (n 30) | 96.7 | 83.3 / 73.3 / 76.7 / 86.7 | +13.3 | +23.3 | +20.0 | +10.0 | -75.0% | -50.0% | 25.0% | [+0.0, +23.3] | 1.0000 |
+| Qwen3.8-27B | Claude Opus 5.5 | simpleqa_verified (n 40) | 75.0 | 12.5 / 57.5 / 77.5 / 75.0 | +62.5 | +17.5 | -2.5 | +0.0 | 72.0% | 104.0% | 100.0% | [-20.0, +20.0] | 1.0000 |
+| Qwen3.8-27B | Claude Opus 5.5 | hle_text (n 40) | 60.0 | 22.5 / 12.5 / 17.5 / 22.5 | +37.5 | +47.5 | +42.5 | +37.5 | -26.7% | -13.3% | 0.0% | [+22.5, +52.5] | 0.0013 **sig** |
+| Qwen3.8-27B | Claude Opus 5.5 | musr (n 22) | 95.5 | 90.9 / 90.9 / 95.5 / 90.9 | +4.5 | +4.5 | +0.0 | +4.5 | 0.0% | 100.0% | 0.0% | [+0.0, +13.6] | 1.0000 |
+| Qwen3.8-27B | Claude Opus 5.5 | cruxeval_o (n 20) | 0.0 | 95.0 / 95.0 / 95.0 / 95.0 | -95.0 | -95.0 | -95.0 | -95.0 | – | – | – | [-100.0, -85.0] | 0.0001 **sig** |
+| Qwen3.8-27B | Gemini 4 Argon | gpqa_diamond (n 98) | 95.9 | 87.8 / 93.9 / 87.8 / 87.8 | +8.2 | +2.0 | +8.2 | +8.2 | 75.0% | 0.0% | 0.0% | [+2.0, +14.3] | 0.3867 |
+| Qwen3.8-27B | Gemini 4 Argon | livecodebench (n 30) | 86.7 | 83.3 / 73.3 / 76.7 / 86.7 | +3.3 | +13.3 | +10.0 | +0.0 | -300.0% | -200.0% | 100.0% | [-10.0, +10.0] | 1.0000 |
+| Qwen3.8-27B | Gemini 4 Argon | simpleqa_verified (n 40) | 75.0 | 12.5 / 57.5 / 77.5 / 75.0 | +62.5 | +17.5 | -2.5 | +0.0 | 72.0% | 104.0% | 100.0% | [-20.0, +20.0] | 1.0000 |
+| Qwen3.8-27B | Gemini 4 Argon | hle_text (n 40) | 37.5 | 22.5 / 12.5 / 17.5 / 22.5 | +15.0 | +25.0 | +20.0 | +15.0 | -66.7% | -33.3% | 0.0% | [+0.0, +30.0] | 1.0000 |
+| Qwen3.8-27B | Gemini 4 Argon | musr (n 22) | 100.0 | 90.9 / 90.9 / 95.5 / 90.9 | +9.1 | +9.1 | +4.5 | +9.1 | 0.0% | 50.0% | 0.0% | [+0.0, +22.7] | 1.0000 |
+| Qwen3.8-27B | Gemini 4 Argon | cruxeval_o (n 19) | 100.0 | 94.7 / 94.7 / 94.7 / 94.7 | +5.3 | +5.3 | +5.3 | +5.3 | 0.0% | 0.0% | 0.0% | [+0.0, +15.8] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | gpqa_diamond (n 98) | 90.8 | 86.7 / 85.7 / 87.8 / 86.7 | +4.1 | +5.1 | +3.1 | +4.1 | -25.0% | 25.0% | 0.0% | [-3.1, +11.2] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | livecodebench (n 30) | 96.7 | 63.3 / 63.3 / 63.3 / 70.0 | +33.3 | +33.3 | +33.3 | +26.7 | 0.0% | 0.0% | 20.0% | [+13.3, +43.3] | 0.1562 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | simpleqa_verified (n 40) | 75.0 | 17.5 / 60.0 / 72.5 / 70.0 | +57.5 | +15.0 | +2.5 | +5.0 | 73.9% | 95.7% | 91.3% | [-15.0, +25.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | hle_text (n 40) | 60.0 | 30.0 / 17.5 / 20.0 / 30.0 | +30.0 | +42.5 | +40.0 | +30.0 | -41.7% | -33.3% | 0.0% | [+15.0, +45.0] | 0.0385 **sig** |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | musr (n 22) | 95.5 | 95.5 / 86.4 / 81.8 / 95.5 | +0.0 | +9.1 | +13.6 | +0.0 | – | – | – | [-13.6, +13.6] | 1.0000 |
+| Ornith-1.5-35B-A3B | Claude Opus 5.5 | cruxeval_o (n 20) | 0.0 | 80.0 / 85.0 / 80.0 / 80.0 | -80.0 | -85.0 | -80.0 | -80.0 | – | – | – | [-95.0, -60.0] | 0.0007 **sig** |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | gpqa_diamond (n 98) | 95.9 | 86.7 / 85.7 / 87.8 / 86.7 | +9.2 | +10.2 | +8.2 | +9.2 | -11.1% | 11.1% | 0.0% | [+3.1, +15.3] | 0.2227 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | livecodebench (n 30) | 86.7 | 63.3 / 63.3 / 63.3 / 70.0 | +23.3 | +23.3 | +23.3 | +16.7 | 0.0% | 0.0% | 28.6% | [+0.0, +33.3] | 1.0000 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | simpleqa_verified (n 40) | 75.0 | 17.5 / 60.0 / 72.5 / 70.0 | +57.5 | +15.0 | +2.5 | +5.0 | 73.9% | 95.7% | 91.3% | [-15.0, +25.0] | 1.0000 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | hle_text (n 40) | 37.5 | 30.0 / 17.5 / 20.0 / 30.0 | +7.5 | +20.0 | +17.5 | +7.5 | -166.7% | -133.3% | 0.0% | [-12.5, +27.5] | 1.0000 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | musr (n 22) | 100.0 | 95.5 / 86.4 / 81.8 / 95.5 | +4.5 | +13.6 | +18.2 | +4.5 | -200.0% | -300.0% | 0.0% | [+0.0, +13.6] | 1.0000 |
+| Ornith-1.5-35B-A3B | Gemini 4 Argon | cruxeval_o (n 19) | 100.0 | 84.2 / 84.2 / 84.2 / 84.2 | +15.8 | +15.8 | +15.8 | +15.8 | 0.0% | 0.0% | 0.0% | [+0.0, +31.6] | 1.0000 |
+
+### 7G.3 Router quality
+
+Frozen rule: `class class>=0.7`, chosen on dev only by the rule written first in `DECISIONS.md`. How often it searched on the test items:
+
+| model | gpqa_diamond | livecodebench | simpleqa_verified | hle_text | musr | cruxeval_o | all |
+|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | 0/98 | 0/30 | 40/40 | 2/40 | 0/22 | 0/20 | 42/250 |
+| Ornith-1.5-35B-A3B | 0/98 | 0/30 | 40/40 | 2/40 | 0/22 | 0/20 | 42/250 |
+
+Accuracy: no search, Stage 2E (reranker gate), router, and the **upper bound** "perfect router by benchmark" (search only on SimpleQA). The upper bound uses the benchmark label, which a real tool does not have, so it is **not a fair result**. It only shows how much a better router could still add.
+
+| model | items | no search | 2E | router | upper bound (not fair) | router vs none | 95% CI | Holm p | router vs 2E | 95% CI | Holm p | router − upper | 95% CI |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | all 250 | 65.6 | 74.8 | 75.6 | 75.6 | +10.0 | [+6.4, +14.0] | 0.0000 **sig** | +0.8 | [-2.4, +4.0] | 1.0000 | +0.0 | [+0.0, +0.0] |
+| Qwen3.8-27B | excl. CRUXEval (230) | 63.0 | 73.0 | 73.9 | 73.9 | +10.9 | [+7.0, +15.2] | 0.0000 **sig** | +0.9 | [-2.6, +4.4] | 1.0000 | +0.0 | [+0.0, +0.0] |
+| Ornith-1.5-35B-A3B | all 250 | 64.0 | 70.4 | 72.4 | 72.4 | +8.4 | [+4.8, +12.0] | 0.0001 **sig** | +2.0 | [-1.2, +5.2] | 1.0000 | +0.0 | [+0.0, +0.0] |
+| Ornith-1.5-35B-A3B | excl. CRUXEval (230) | 62.6 | 69.6 | 71.7 | 71.7 | +9.1 | [+5.2, +13.0] | 0.0001 **sig** | +2.2 | [-1.3, +5.7] | 1.0000 | +0.0 | [+0.0, +0.0] |
+
+Per benchmark (accuracy %):
+
+| model | benchmark | n | no search | 2E | router | upper bound |
+|---|---|---|---|---|---|---|
+| Qwen3.8-27B | gpqa_diamond | 98 | 87.8 | 87.8 | 87.8 | 87.8 |
+| Qwen3.8-27B | livecodebench | 30 | 83.3 | 76.7 | 83.3 | 83.3 |
+| Qwen3.8-27B | simpleqa_verified | 40 | 12.5 | 77.5 | 75.0 | 75.0 |
+| Qwen3.8-27B | hle_text | 40 | 22.5 | 17.5 | 22.5 | 22.5 |
+| Qwen3.8-27B | musr | 22 | 90.9 | 95.5 | 90.9 | 90.9 |
+| Qwen3.8-27B | cruxeval_o | 20 | 95.0 | 95.0 | 95.0 | 95.0 |
+| Ornith-1.5-35B-A3B | gpqa_diamond | 98 | 86.7 | 87.8 | 86.7 | 86.7 |
+| Ornith-1.5-35B-A3B | livecodebench | 30 | 63.3 | 63.3 | 63.3 | 63.3 |
+| Ornith-1.5-35B-A3B | simpleqa_verified | 40 | 17.5 | 72.5 | 70.0 | 70.0 |
+| Ornith-1.5-35B-A3B | hle_text | 40 | 30.0 | 20.0 | 30.0 | 30.0 |
+| Ornith-1.5-35B-A3B | musr | 22 | 95.5 | 81.8 | 95.5 | 95.5 |
+| Ornith-1.5-35B-A3B | cruxeval_o | 20 | 80.0 | 80.0 | 80.0 | 80.0 |
+
+- On these items the frozen router routed exactly like the label-based upper bound, except 2 HLE items per model that made no difference.
+- One routed answer per model did not exist yet, because Stage 2E's gate had skipped search on that item. It was generated with the exact 2E setup.
+- Router time (the short calls only): Qwen mean 0.50 s per question, Ornith 0.21 s. A question that is not routed never touches the search index.
+
+### 7G.4 Code self-testing (LiveCodeBench, 30 test items)
+
+| model | first try % | final % | diff | 95% CI | b / c | exact p | items with a repair | repairs used (mean per item) | fixed public failures | chosen code from a repair | s/item first try | s/item with self-test |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | 83.3 | 86.7 | +3.3 | [+0.0, +10.0] | 1 / 0 | 1.000 | 3 | 0.17 | 2 | 3 | 551 | 667 |
+| Ornith-1.5-35B-A3B | 63.3 | 70.0 | +6.7 | [+0.0, +16.7] | 2 / 0 | 0.500 | 9 | 0.53 | 5 | 8 | 105 | 166 |
+
+Small gains, no item lost, not significant on 30 items.
+
+### 7G.5 Speed-ups for Qwen3.8-27B: MTP, then DFlash
+
+Both are speculative decoding: a small helper drafts several tokens ahead and the main model accepts or rejects them.
+
+**Calibration (3 dev items, 1,000 tokens each):**
+
+| config | mean tok/s | per item | draft accepted / drafted | VRAM MiB (after run) | status |
+|---|---|---|---|---|---|
+| frozen b11349 | 21.6 | 21.7, 21.6, 21.6 | 0 / 0 | 17126 | ok |
+| b12226 no speculation | 21.8 | 21.8, 21.8, 21.7 | 0 / 0 | 17150 | ok |
+| MTP Q4_0 n_max 1 | 32.8 | 34.4, 30.8, 33.1 | 1220 / 1775 | 18714 | ok |
+| MTP Q4_0 n_max 2 | 38.6 | 41.4, 35.5, 39.0 | 1600 / 2787 | 18864 | ok |
+| MTP Q4_0 n_max 3 | 39.2 | 45.1, 34.4, 38.2 | 1699 / 3886 | 19016 | ok |
+| MTP Q4_0 n_max 4 | 42.3 | 51.9, 37.1, 37.8 | 1859 / 4545 | 19166 | ok |
+| MTP Q4_0 n_max 6 | 39.7 | 53.7, 30.9, 34.6 | 1876 / 6691 | 19464 | ok |
+| MTP Q4_0 n_max 3 p_min 0.5 | 37.4 | 42.8, 32.5, 37.0 | 1625 / 2565 | 19016 | ok |
+| MTP Q8_0 n_max 3 | 35.9 | 41.0, 31.9, 34.9 | 1720 / 3825 | 19860 | ok |
+| DFlash Q4_0 n_max 4 | 45.4 | 55.4, 39.0, 41.7 | 1865 / 4520 | 19662 | ok |
+| DFlash Q4_0 n_max 8 | 48.0 | 60.3, 38.5, 45.1 | 2008 / 6897 | 20260 | ok |
+| DFlash Q4_0 n_max 15 | 47.9 | 60.0, 38.5, 45.1 | 2008 / 6897 | 21306 | ok |
+| DFlash Q8_0 n_max 8 | 46.2 | 58.5, 37.5, 42.5 | 2001 / 6950 | 21176 | ok |
+
+**Speed run on 30 dev items** (GPQA 14, LiveCodeBench 8, MuSR 4, CRUXEval 4). Baseline = Qwen's frozen Stage 2B answers on the same items. Template, sampling, seeds, n_ctx 23,552 and budget 16,384 + 2,048 unchanged.
+
+Attempt 1, MTP (build b12226, MTP Q4_0, n_max 4):
+
+| measure | frozen b11349 (Stage 2B) | speculative |
+|---|---|---|
+| median tokens/s per item | 21.4 | 42.6 (1.99× median per-item ratio) |
+| seconds/item (mean) | 433 | 230 |
+| seconds per 1,000 generated tokens | 47.1 | 24.6 |
+| correct on the 30 dev items | 27 | 23 (gained 0, lost 4) |
+| peak GPU memory (MiB of 24,570) | 17126.0 | 19166.0 |
+
+Attempt 2, DFlash (build b12226, DFlash Q4_0, n_max 8):
+
+| measure | frozen b11349 (Stage 2B) | speculative |
+|---|---|---|
+| median tokens/s per item | 21.4 | 46.4 (2.18× median per-item ratio) |
+| seconds/item (mean) | 433 | 218 |
+| seconds per 1,000 generated tokens | 47.1 | 22.2 |
+| correct on the 30 dev items | 27 | 23 (gained 0, lost 4) |
+| peak GPU memory (MiB of 24,570) | 17126.0 | 20260.0 |
+
+- **Rule fixed beforehand** for "worked": at least 1.15× tokens/s, fits 24 GB, at most 2 net fewer correct, no infrastructure failure. **Not met** by either, so the frozen b11349 build was used for everything else.
+- Timing drift check: the frozen build rerun on 6 of the items ran at 1.0× its Stage 2B tokens/s.
+- Forced conclusions with speculation: MTP 10, DFlash 11. Statuses not OK: MTP 2, DFlash 0. MTP had two repetition-loop stops; DFlash had none.
+- **Note added after both runs (does not change the frozen decision).** MTP and DFlash lost mostly different items (7 distinct losses, only one shared). The baseline was right on 27 of 30, so only 3 items could be gained; a fresh sample of any setup is expected to score below the baseline here. The drop is consistent with ordinary sampling noise, not clear harm. The rule was set without a fresh frozen-build control on the same 30 items, which is a weakness of the rule. A fair verdict needs a same-seed frozen rerun or more items.
+- Speed is not in doubt: about 2× (MTP) and 2.2× (DFlash) tokens/s, with 19.2 and 20.3 GB peak GPU memory.
+
+### 7G.6 Thinking budget vs accuracy
+
+Router on, 2E search on routed items, no self-testing, everything else frozen except the budget. The 16k rows are assembled from existing answers (the router column of section 7G.3). Seconds = model time + router calls + search on routed items. The comparison with 16k is paired.
+
+| model | budget | build | items | accuracy % | excl. CRUXEval % | s/question | vs 16k (points) | 95% CI | exact p | forced conclusions | non-scorable |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B | 16,384 | frozen b11349 | 250 | 75.6 | 73.9 | 383 | – | – | – | 75 | 2 |
+| Qwen3.8-27B | 8,192 | frozen b11349 | 250 | 72.0 | 70.0 | 237 | -3.6 | [-6.4, -0.8] | 0.022 | 116 | 2 |
+| Ornith-1.5-35B-A3B | 16,384 | frozen b11349 | 250 | 72.4 | 71.7 | 60 | – | – | – | 57 | 4 |
+| Ornith-1.5-35B-A3B | 4,096 | frozen b11349 | 250 | 65.2 | 63.5 | 25 | -7.2 | [-11.2, -3.2] | 0.001 | 107 | 2 |
+| Ornith-1.5-35B-A3B | 8,192 | frozen b11349 | 250 | 70.0 | 69.1 | 39 | -2.4 | [-5.2, +0.4] | 0.146 | 81 | 4 |
+
+No speed-up met the frozen quality rule, so every row uses the frozen build and the planned "with speed-up" rows were not run on test items.
+
+### 7G.7 Speed and recommended modes
+
+All timings: one GPU (RTX 4500 Ada, 24 GB), one question at a time.
+
+| setup | items | accuracy % | excl. CRUXEval % | seconds per question (mean) |
+|---|---|---|---|---|
+| Qwen, no search, 16k | 250 | 65.6 | 63.0 | 419 |
+| Qwen, Stage 2E search, 16k | 250 | 74.8 | 73.0 | 404 |
+| Qwen, router, 16k | 250 | 75.6 | 73.9 | 383 |
+| Qwen, best combined (router + self-test), 16k | 250 | 76.0 | 74.3 | 397 |
+| Qwen, router, 8k | 250 | 72.0 | 70.0 | 237 |
+| Ornith, no search, 16k | 250 | 64.0 | 62.6 | 59 |
+| Ornith, Stage 2E search, 16k | 250 | 70.4 | 69.6 | 66 |
+| Ornith, router, 16k | 250 | 72.4 | 71.7 | 60 |
+| Ornith, best combined (router + self-test), 16k | 250 | 73.2 | 72.6 | 67 |
+| Ornith, router, 4k | 250 | 65.2 | 63.5 | 25 |
+| Ornith, router, 8k | 250 | 70.0 | 69.1 | 39 |
+
+- **Normal mode:** Qwen, best combined (router + self-test), 16k: 76.0% on all 250 (74.3% excluding CRUXEval), about 397 s per question.
+- **Fast mode:** Ornith, router, 16k: 72.4% on all 250 (71.7% excluding CRUXEval), about 60 s per question. Rule: the fastest setup within 5 points of the most accurate one.
+- These are means over this question mix. A factual question routed to search returns in seconds, and hard reasoning questions take several times the mean.
+
+### 7G.8 Judges
+
+New answers only. gpt-oss-20b is primary for every answer; Qwen3.8-27B is second, so no model is judged only by itself.
+
+| run | model | n judged by both | agreement | Cohen's κ |
+|---|---|---|---|---|
+| p1_gen | Ornith-1.5-35B-A3B | 1 | 100.0% | nan |
+| p1_gen | Qwen3.8-27B | 1 | 100.0% | nan |
+| p4 Ornith 4096 | Ornith-1.5-35B-A3B | 66 | 100.0% | 1.00 |
+| p4 Ornith 8192 | Ornith-1.5-35B-A3B | 65 | 100.0% | 1.00 |
+| p4 Qwen 8192 | Qwen3.8-27B | 64 | 100.0% | 1.00 |
+
+### 7G.9 Caveats
+
+- **Small samples, one sample per item.** Per-benchmark rows have 20 to 98 items. Prompts differ between runs, so some flips are sampling noise.
+- **Dev choices.** The router grid has over 100 rules, so its dev numbers are optimistic; the test numbers are not. HLE tie-breaks used Ornith dev answers only; Qwen gets the same rule.
+- **Assembled results.** The combined and router rows are assembled from separate runs (panel, Stage 2B, 2E, new answers), not one fresh run. Qwen's no-search answers are from October 2026 on the same GPU and settings.
+- **Self-test needs public tests.** LiveCodeBench supplies them; few student questions do. The official scoring list includes the public tests, so a program that passes them has a head start on the score.
+- **Judges.** Qwen also serves as second judge of its own answers.
+- **Closed models ran without search.** They would likely gain from it too. Claude's CRUXEval items were refused.
+- **Upper bound** uses benchmark labels and is not achievable by a real tool.
+- **Speed-up verdict rests on 30 dev items.** "Not used" means "not shown to be safe", not "shown to hurt".
+- **Seconds** come from runs on one GPU, one question at a time; earlier-stage timings are from earlier dates.
+
+---
+
 ## 8. Changes from the original plan
 
 Each item is documented in the file named.
@@ -1021,6 +1561,24 @@ Stage 2D changes (Stage 2D `DEVIATIONS.md`, `DECISIONS.md`):
     its Stage 2B run, 2026-10-24 to 28; Ornith's from the panel, 2026-10-29), same GPU and settings. Port 8186;
     run order Ornith then Qwen.
 
+Stage 2E changes (Stage 2E `HANDOFF.md`, which summarizes its `DEVIATIONS.md` and `DECISIONS.md`):
+
+30. **One extra model call per question.** Query rewriting is a short extra call to the answering model
+    (thinking off). Each model writes its own queries, so the two models get different passages. Port 8187.
+31. **Token budget instead of a character budget.** Passages are added up to 3,500 prompt tokens of the model's
+    own tokenizer (Stage 2D: 3,000 characters).
+32. **Dev answers from Ornith only, judged by gpt-oss-20b only.** Qwen is too slow to run on the dev set several
+    times. The selective-search rules were evaluated offline on those answers.
+
+Stage 2F changes (Stage 2F `REPORT.md` and `HANDOFF.md`):
+
+33. **Results assembled from separate runs.** The router and combined rows reuse the panel, Stage 2B and Stage 2E
+    answers and add only the answers that did not exist yet. Port 8188.
+34. **Newer llama.cpp for the speed tests only.** MTP and DFlash need build b12226 (commit `a8fad21e`), built
+    separately. The frozen b11349 build was untouched and was used for every test result.
+35. **"With speed-up" test runs not done.** Neither speed-up met the quality rule fixed beforehand, so the
+    thinking-budget runs used the frozen build only.
+
 ---
 
 ## 9. How to reproduce
@@ -1095,26 +1653,26 @@ time: **about 12 hours** (`RUN_PLAN.md`). Finished results are kept, so this onl
 | Multilingual | Global-MMLU-Lite | 45 |
 | Tool calling | BFCL | 60 |
 
-### 10.2 Stage 2C, local retrieval, then better search
+### 10.2 Next steps after Stage 2F
 
-The Claude and Gemini comparison is done (section 7C). Stage 2C (section 7D) and Stage 2D, the local Wikipedia
-search (section 7E), are done. Next:
+Stages 2C to 2F are done (sections 7D to 7G). Next:
 
-1. **Stage 2C laptop step:** score Ornith's 18 student items on the laptop (app grader + Docker), to get its
-   official 284-item Stage 2 score. This cannot change the Qwen vs Ornith result.
-2. **Stage 2E: improved search (running).** Stage 2D showed that when the search found the answer, both models
-   were right 94.7% of the time, but it found the answer on only 45.0% of SimpleQA questions. Stage 2E tries
-   meaning-based (dense) search, reranking, more passages, query rewriting, and searching only when the question
-   needs facts.
-3. **Stage 2F:** faster answers (multi-token prediction, less thinking on easy questions), code self-testing, and
-   one combined setup that routes each question to the right model and tools.
-4. **Write-up** of the whole project.
+1. **A larger quality check of the 2x speed-up** (about 100 items). The 30-item check could not tell a real drop
+   from sampling noise (section 7G.5).
+2. **Timing of everyday student questions.** All timings so far are for benchmark questions.
+3. **A load test:** 1, 5 and 10 users at once on one GPU. All timings so far are one question at a time.
+4. **Human spot-check** of 40 judge items.
+5. **The write-up** of the whole project.
+
+Carried over from earlier stages: the **Stage 2C laptop step** (score Ornith's 18 student items on the laptop
+with the app grader and Docker, to get its official 284-item Stage 2 score; this cannot change the Qwen vs Ornith
+result), the rest of Stage 2B (section 10.1) and the Stage 2 reruns (section 10.4).
 
 ### 10.3 Grading checks for Stage 2B
 
 - Independent re-judge with gpt-oss-20b: **done**. It agreed with the first judge on all 257 answers and no score
   changed (section 7B.6).
-- Human spot-check of 40 judged items: planned.
+- Human spot-check of 40 judged items: planned (section 10.2).
 
 ### 10.4 Still open from Stage 2
 
