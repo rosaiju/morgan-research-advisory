@@ -179,7 +179,7 @@ def main(split: str = SPLIT) -> dict:
         if (out / "scored.jsonl").exists():
             for m, a in s3_score.judge_agreement(out).items():
                 res.setdefault("judge_agreement", {}).setdefault(cond, {})[m] = a
-                md.append(f"| {cond} | {m} | {a['n']} | {pct(a['agreement'])} | {a['kappa']:.3f} |")
+                md.append(f"| {cond} | {m} | {a['n']} | {pct(a['agreement'])} | {'undefined (one class)' if a['kappa'] is None or a['kappa'] != a['kappa'] else format(a['kappa'], '.3f')} |")
     md += ["", "## Time per local answer (seconds, generation only)\n", "| Model | none median | wiki median | course median |", "|---|---|---|---|"]
     for m in LOCAL:
         cells = []

@@ -110,7 +110,7 @@ def main(split: str = "test") -> dict:
         a1, k1, n1 = kappa(jj)
         a2, k2, n2 = kappa(tj)
         res.setdefault("agreement", {}).setdefault(m, {})[c] = {"judges": [a1, k1, n1], "tests_vs_judge": [a2, k2, n2]}
-        f3 = lambda x: "–" if x is None or x != x else f"{x:.3f}"  # noqa: E731
+        f3 = lambda x: "undefined (one class)" if x is None or x != x else f"{x:.3f}"  # noqa: E731
         md.append(f"| {m} | {c} | {pct(a1)} | {f3(k1)} | {n1} | {pct(a2)} | {f3(k2)} | {n2} |")
 
     # timing (local)
