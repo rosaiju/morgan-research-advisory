@@ -338,3 +338,16 @@ def should_yield() -> bool:
         return bool(YIELD and YIELD())
     except Exception:  # noqa: BLE001
         return False
+
+
+API_TASK_ORDER = ["step3", "step4", "step6"]
+
+
+def set_api_tasks() -> None:
+    """Write API_TASKS with every task in canonical order (called once Step 3 is frozen). A task whose step is not frozen
+    yet returns None jobs and waits inside the API runner, so the order per provider is always step3 -> step4 -> step6."""
+    p = ROOT / "API_TASKS"
+    want = " ".join(API_TASK_ORDER) + "\n"
+    if not p.exists() or p.read_text() != want:
+        p.write_text(want)
+        note("DECISIONS.md", f"API_TASKS set to `{want.strip()}` (after the Step 3 freeze); each provider runs them in this order.")

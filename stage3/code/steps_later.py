@@ -61,11 +61,6 @@ def s4_freeze():
         return None
     sha = T.freeze()
     S.note("PROGRESS.md", f"STEP4_CONFIG.json frozen, SHA-256 `{sha}`.")
-    api = S.ROOT / "API_TASKS"
-    tasks = api.read_text().split() if api.exists() else []
-    if "step4" not in tasks:
-        api.write_text(" ".join(tasks + ["step4"]) + "\n")
-        S.note("DECISIONS.md", "API task `step4` (closed models, TA test, none) added to API_TASKS after the Step 4 freeze; it runs after the step3 task per provider.")
     return True
 
 
@@ -199,6 +194,59 @@ def s5_report():
     return True
 
 
+# ----------------------------------------------------------------------------- Step 6 (optional)
+
+def s6_build():
+    if not (S.ROOT / "PREREG_STEP6.ready").exists():
+        return None
+    import step6_run as T6
+    if not (T6.BASE / "items_test.jsonl").exists():
+        import step6_build as B6
+        B6.main()
+    if not T6.CONFIG.exists():
+        sha = T6.freeze()
+        S.note("PROGRESS.md", f"STEP6_CONFIG.json frozen, SHA-256 `{sha}`.")
+    return True
+
+
+def _s6_local(model, seed):
+    if not _need("s6_build", "s5_sq_judge", "s4_judge_test_course"):
+        return None  # Step 6 GPU work only after Steps 3-5 have their answers
+    import step6_run as T6
+    return T6.step_local(model, seed)
+
+
+def s6_ornith_s1():
+    return _s6_local(S.ORN, 1)
+
+
+def s6_qwen_s1():
+    return _s6_local(S.QWEN, 1) if _need("s6_ornith_s1") else None
+
+
+def s6_judge_s1():
+    if not _need("s6_qwen_s1"):
+        return None
+    import step6_run as T6
+    return T6.step_judge()
+
+
+def s6_qwen_s2():
+    return _s6_local(S.QWEN, 2) if _need("s6_judge_s1") else None
+
+
+def s6_qwen_s3():
+    return _s6_local(S.QWEN, 3) if _need("s6_qwen_s2") else None
+
+
+def s6_judge_all():
+    if not _need("s6_qwen_s3"):
+        return None
+    import step6_run as T6
+    return T6.step_judge()
+
+
 STEPS = ["s4_prep_dev", "s4_dev_ornith", "s4_judge_dev", "s4_freeze", "s4_prep_test", "s4_test_main", "s4_judge_test_main",
          "s4_test_course", "s4_judge_test_course", "s4_judge_api",
-         "s5_build", "s5_tune_dev", "s5_freeze", "s5_sq_prep", "s5_route_test", "s5_sq_local", "s5_sq_judge", "s5_report"]
+         "s5_build", "s5_tune_dev", "s5_freeze", "s5_sq_prep", "s5_route_test", "s5_sq_local", "s5_sq_judge", "s5_report",
+         "s6_build", "s6_ornith_s1", "s6_qwen_s1", "s6_judge_s1", "s6_qwen_s2", "s6_qwen_s3", "s6_judge_all"]

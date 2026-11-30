@@ -48,7 +48,7 @@ def ta_label(r: dict) -> str:
 
 def sq_fresh_rows() -> list[dict]:
     used = set(USED.read_text().split())
-    dev_ids = {json.loads(l)["dev_id"] for l in SQ_DEV.read_text().splitlines() if l.strip()}
+    dev_ids = {json.loads(l)["dev_id"] for l in SQ_DEV.read_text(encoding="utf-8").split("\n") if l.strip()}
     rows = list(csv.DictReader(SQ_CSV.open(encoding="utf-8")))
     return [r for r in rows if f"simpleqa_verified/{r['original_index']}" not in used | dev_ids]
 
@@ -72,7 +72,7 @@ def build() -> dict:
     fresh.sort(key=lambda r: int(r["original_index"]))
     rng.shuffle(fresh)
     sq_test = fresh[:50]
-    devrows = [json.loads(l) for l in SQ_DEV.read_text().splitlines() if l.strip()]
+    devrows = [json.loads(l) for l in SQ_DEV.read_text(encoding="utf-8").split("\n") if l.strip()]
     rng.shuffle(devrows)
     sq_dev = devrows[:30]
     pick3 = sorted(rng.sample(sorted(s3_test), 50))

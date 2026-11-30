@@ -19,11 +19,16 @@ JAVA_MAIN = """public class Main {
 
 
 def _bwrap(workdir, argv):
-    cmd = ["bwrap", "--ro-bind", "/", "/", "--tmpfs", "/tmp", "--bind", workdir, "/tmp/work", "--chdir", "/tmp/work",
-           "--unshare-net", "--unshare-pid", "--die-with-parent", "--new-session",
+    """Same isolation as the Stage 2B sandbox: read-only root, tmpfs over /data /home /tmp /var /run /root (hides .env
+    files and keys), no network, own PID/IPC/UTS namespaces, clean environment; the JDK is bound back read-only."""
+    cmd = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+           "--tmpfs", "/data", "--tmpfs", "/home", "--tmpfs", "/tmp", "--tmpfs", "/var", "--tmpfs", "/run", "--tmpfs", "/root",
+           "--ro-bind", JDK, JDK, "--bind", workdir, "/tmp/work", "--chdir", "/tmp/work",
+           "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--die-with-parent", "--new-session",
            "/usr/bin/prlimit", "--cpu=20", "--as=4000000000", "--nproc=256", "--"] + argv
+    env = {"PATH": "/usr/bin:/bin", "HOME": "/tmp/work", "LANG": "C.UTF-8", "PYTHONHASHSEED": "0"}
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=WALL_S)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=WALL_S, env=env)
         return p.returncode, (p.stdout + p.stderr)[-2000:]
     except subprocess.TimeoutExpired:
         return -9, "TIMEOUT"
@@ -31,7 +36,7 @@ def _bwrap(workdir, argv):
 
 def run_tests(item, code):
     """Returns dict(passed: bool, stage, rc, out). `code` is the candidate solution source."""
-    d = tempfile.mkdtemp(prefix="ta_", dir=os.environ.get("TA_SANDBOX_TMP"))
+    d = tempfile.mkdtemp(prefix="ta_sbx_")
     os.chmod(d, 0o777)
     try:
         if item["lang"] == "python":

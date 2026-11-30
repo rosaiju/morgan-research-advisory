@@ -85,6 +85,7 @@ def s3_freeze():
     if not T.CONFIG.exists():
         sha = T.freeze()
         S.note("PROGRESS.md", f"STEP3_CONFIG.json frozen, SHA-256 `{sha}`.")
+    S.set_api_tasks()
     return True
 
 
