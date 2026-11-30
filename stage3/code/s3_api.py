@@ -35,9 +35,25 @@ def task_jobs(task: str, provider: str):
     raise ValueError(task)
 
 
+AUTH_RETRY_S = 6 * 3600
+
+
+def _auth_flag(provider: str) -> Path:
+    return S.ROOT / f"API_AUTH_FAILED_{provider}"
+
+
+def _is_auth_error(e: Exception) -> bool:
+    t = repr(e)
+    return "AuthenticationError" in t or "401" in t and ("api-key" in t.lower() or "api key" in t.lower() or "authentication" in t.lower())
+
+
 def run_provider(provider: str, tasks: list[str]) -> None:
     model = S.API_MODELS[provider]
     errors = 0
+    flag = _auth_flag(provider)
+    if flag.exists() and time.time() - flag.stat().st_mtime < AUTH_RETRY_S:
+        S.log(f"API {provider}: key rejected earlier ({flag.name}); next probe after {AUTH_RETRY_S // 3600} h")
+        return
     for task in tasks:
         while True:
             if _stop[provider]:
@@ -67,6 +83,14 @@ def run_provider(provider: str, tasks: list[str]) -> None:
                         return
                     except Exception as e:  # noqa: BLE001
                         S.log(f"{model} {task}/{out.name} {iid} API error: {e!r}"[:400])
+                        if _is_auth_error(e):
+                            # the key in .env is rejected: no attempt is counted against the item; pause this provider
+                            if not flag.exists():
+                                S.note("DEVIATIONS.md", f"API {provider}: the key in /data/stage2b/.env is rejected ({type(e).__name__}, 401). "
+                                                        f"{provider} calls are paused and re-probed every {AUTH_RETRY_S // 3600} h; "
+                                                        "results for this model are missing until the owner replaces the key.")
+                            flag.write_text(f"{C.now()} {e!r}"[:500] + "\n")
+                            return
                         C.append_jsonl(out / model / "attempts_failed.jsonl", {"item_id": iid, "model": model, "timestamp": C.now(), "error": repr(e)[:1000]})
                         fails[iid] = fails.get(iid, 0) + 1
                         errors += 1
@@ -76,6 +100,9 @@ def run_provider(provider: str, tasks: list[str]) -> None:
                         time.sleep(20)
                         continue
                     errors = 0
+                    if flag.exists():
+                        flag.unlink()
+                        S.note("DECISIONS.md", f"API {provider}: key accepted again at {C.now()}; calls resumed.")
                     rec = {"item_id": iid, "model": model, "provider": provider, "condition": out.name, "benchmark": it["benchmark"],
                            "tier": it.get("tier"), "timestamp": C.now(), "item_sha256": it["item_sha256"], "attempt": fails.get(iid, 0) + 1,
                            "messages_sha256": C.sha256_text(__import__("json").dumps(msgs, ensure_ascii=False)), **g}
