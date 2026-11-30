@@ -1,0 +1,4 @@
+# stage2e venv (/data/stage2e/venv), Python 3.12.3. Captured 2026-11-30 with 'uv pip freeze'. Exact versions used for the Stage 2B-3 runs.
+faiss-cpu==1.15.1
+numpy==2.5.4
+packaging==26.3

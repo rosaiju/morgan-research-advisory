@@ -35,3 +35,33 @@ __pycache__/
 local/items/rendered_prompts.json
 local/stage2/items/stage2_rendered.json
 local/official/*.tmp
+
+# ---- added for going public (Stage 3, 2026-11-30) ----
+# model weights and large binaries
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.faiss
+*.parquet
+*.tar.gz
+*.zip
+# course materials (any copy of course slides, notes, PDFs) and their derived text / indexes
+**/course_materials/
+**/course_text/
+**/course_index/
+*.pdf
+*.pptx
+*.docx
+# large raw outputs and per-item data (contain benchmark text or model answers)
+**/raw.jsonl
+**/scored.jsonl
+**/judge/
+*.jsonl
+!manifest/**/*.jsonl
+# human spot-check sheets (contain benchmark questions and answers)
+**/human_check/
+# local tool installs
+**/tools/
