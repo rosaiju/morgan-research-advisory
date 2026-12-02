@@ -48,12 +48,28 @@ def _is_auth_error(e: Exception) -> bool:
 
 
 def run_provider(provider: str, tasks: list[str]) -> None:
+    """Runs the provider's tasks; while its key is rejected, the thread waits and re-probes every AUTH_RETRY_S
+    (a long-lived runner must re-probe itself: it is not restarted while other providers still wait for work)."""
+    flag = _auth_flag(provider)
+    announced = False
+    while True:
+        if flag.exists() and time.time() - flag.stat().st_mtime < AUTH_RETRY_S:
+            if not announced:
+                S.log(f"API {provider}: key rejected earlier ({flag.name}); next probe after {AUTH_RETRY_S // 3600} h")
+                announced = True
+            if _stop[provider] or (S.ROOT / "PAUSE_API").exists():
+                return
+            time.sleep(60)
+            continue
+        announced = False
+        if _run_provider(provider, tasks) != "auth":
+            return
+
+
+def _run_provider(provider: str, tasks: list[str]):
     model = S.API_MODELS[provider]
     errors = 0
     flag = _auth_flag(provider)
-    if flag.exists() and time.time() - flag.stat().st_mtime < AUTH_RETRY_S:
-        S.log(f"API {provider}: key rejected earlier ({flag.name}); next probe after {AUTH_RETRY_S // 3600} h")
-        return
     for task in tasks:
         while True:
             if _stop[provider]:
@@ -90,7 +106,7 @@ def run_provider(provider: str, tasks: list[str]) -> None:
                                                         f"{provider} calls are paused and re-probed every {AUTH_RETRY_S // 3600} h; "
                                                         "results for this model are missing until the owner replaces the key.")
                             flag.write_text(f"{C.now()} {e!r}"[:500] + "\n")
-                            return
+                            return "auth"
                         C.append_jsonl(out / model / "attempts_failed.jsonl", {"item_id": iid, "model": model, "timestamp": C.now(), "error": repr(e)[:1000]})
                         fails[iid] = fails.get(iid, 0) + 1
                         errors += 1
