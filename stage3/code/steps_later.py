@@ -112,7 +112,9 @@ def s4_judge_api():
         nf: dict = {}
         for r in S.read_jsonl(out / m / "attempts_failed.jsonl"):
             nf[r["item_id"]] = nf.get(r["item_id"], 0) + 1
-        return _api_stopped(p) or all(i in done or nf.get(i, 0) >= 3 for i in ta)
+        # a provider whose key is rejected (API_AUTH_FAILED_<p>) is not waited for; if its key is fixed later, its answers
+        # are judged by re-running T.step_judge (it skips answers that already have verdicts)
+        return _api_stopped(p) or (S.ROOT / f"API_AUTH_FAILED_{p}").exists() or all(i in done or nf.get(i, 0) >= 3 for i in ta)
     complete = all(finished(p, m) for p, m in S.API_MODELS.items())
     if not complete:
         return None
